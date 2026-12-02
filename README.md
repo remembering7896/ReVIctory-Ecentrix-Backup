@@ -4,21 +4,29 @@
 
 ## 分卷
 
-| 文件 | 大小 |
-|---|---|
-| `ReVIctory-Ecentrix-20261202.7z.001` | 95 MiB |
-| `ReVIctory-Ecentrix-20261202.7z.002` | 95 MiB |
-| `ReVIctory-Ecentrix-20261202.7z.003` | 95 MiB |
-| `ReVIctory-Ecentrix-20261202.7z.004` | 2.5 MiB |
+备份为一个 7z 压缩包（301,464,754 B，约 287.5 MB），按 38 MB 切成 8 块，放在 `volumes\`：
 
-4 卷合计 287.5 MB（原始备份 471 MB）。分卷 SHA256 见 `VOLUMES.sha256`。
+`ReVIctory-Ecentrix-20261202.part01` … `part08`
 
-## 解压
+每块的 SHA256 见 `volumes\SHA256SUMS.txt`。
 
-把 4 个分卷放在同一目录，用 7-Zip 解压第一卷即可自动合并：
+## 合并与解压
+
+Windows（cmd）：
+
+```bat
+copy /b ReVIctory-Ecentrix-20261202.part01+ReVIctory-Ecentrix-20261202.part02+ReVIctory-Ecentrix-20261202.part03+ReVIctory-Ecentrix-20261202.part04+ReVIctory-Ecentrix-20261202.part05+ReVIctory-Ecentrix-20261202.part06+ReVIctory-Ecentrix-20261202.part07+ReVIctory-Ecentrix-20261202.part08 ReVIctory-Ecentrix-20261202.7z
+7z x ReVIctory-Ecentrix-20261202.7z
+```
+
+PowerShell：
 
 ```powershell
-7z x ReVIctory-Ecentrix-20261202.7z.001
+$parts = Get-ChildItem ReVIctory-Ecentrix-20261202.part* | Sort-Object Name
+$out = [IO.File]::Create("$PWD\ReVIctory-Ecentrix-20261202.7z")
+foreach($p in $parts){ $in=[IO.File]::OpenRead($p.FullName); $in.CopyTo($out); $in.Close() }
+$out.Close()
+7z x ReVIctory-Ecentrix-20261202.7z
 ```
 
 解压得到 `ReVIctory-Ecentrix-20261202-0752\`，内含：
@@ -34,7 +42,7 @@
 ## 校验
 
 ```powershell
-Get-Content VOLUMES.sha256 | ForEach-Object {
+Get-Content .\volumes\SHA256SUMS.txt | ForEach-Object {
   $h,$p = $_ -split ' \*',2
   if((Get-FileHash $p -Algorithm SHA256).Hash.ToLower() -ne $h){ "BAD $p" }
 }
